@@ -33,6 +33,10 @@ export function FlavorRow({ flavor, cart, onIncrement, onDecrement }: FlavorRowP
           <Icon className="h-6 w-6" />
         </span>
 
+        <ChevronDownIcon
+          className={`h-5 w-5 shrink-0 text-brand-ink/60 transition-transform ${expanded ? "rotate-0" : "-rotate-90"}`}
+        />
+
         <span className="flex-1" />
 
         {totalQty > 0 && (
@@ -40,10 +44,6 @@ export function FlavorRow({ flavor, cart, onIncrement, onDecrement }: FlavorRowP
             {totalQty}
           </span>
         )}
-
-        <ChevronDownIcon
-          className={`h-5 w-5 shrink-0 text-brand-ink/60 transition-transform ${expanded ? "rotate-180" : ""}`}
-        />
       </button>
 
       {expanded && (
@@ -61,7 +61,21 @@ export function FlavorRow({ flavor, cart, onIncrement, onDecrement }: FlavorRowP
                     <span className="text-brand-ink/60">· R$ {size.price.toFixed(2).replace(".", ",")}</span>
                   </span>
 
-                  {qty === 0 ? (
+                  <div className="flex items-center gap-2">
+                    {qty > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => onDecrement(size.id)}
+                        aria-label={`Remover ${flavor.name} ${size.label}`}
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-white transition-transform active:scale-90"
+                        style={{ backgroundColor: flavor.color }}
+                      >
+                        <MinusIcon className="h-4 w-4" />
+                      </button>
+                    )}
+                    {qty > 0 && (
+                      <span className="w-4 text-center text-sm font-semibold text-brand-dark">{qty}</span>
+                    )}
                     <button
                       type="button"
                       onClick={() => onIncrement(size.id)}
@@ -71,27 +85,7 @@ export function FlavorRow({ flavor, cart, onIncrement, onDecrement }: FlavorRowP
                     >
                       <PlusIcon className="h-4 w-4" />
                     </button>
-                  ) : (
-                    <div className="flex items-center gap-2 rounded-full bg-brand-cream px-1 py-1 ring-1 ring-brand-dark/10">
-                      <button
-                        type="button"
-                        onClick={() => onDecrement(size.id)}
-                        aria-label={`Remover ${flavor.name} ${size.label}`}
-                        className="flex h-6 w-6 items-center justify-center rounded-full text-brand-dark active:scale-90"
-                      >
-                        <MinusIcon className="h-3.5 w-3.5" />
-                      </button>
-                      <span className="w-4 text-center text-sm font-semibold text-brand-dark">{qty}</span>
-                      <button
-                        type="button"
-                        onClick={() => onIncrement(size.id)}
-                        aria-label={`Adicionar ${flavor.name} ${size.label}`}
-                        className="flex h-6 w-6 items-center justify-center rounded-full text-brand-dark active:scale-90"
-                      >
-                        <PlusIcon className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  )}
+                  </div>
                 </li>
               );
             })}
