@@ -37,7 +37,9 @@ export function FlavorRow({ flavor, cart, onIncrement, onDecrement }: FlavorRowP
           className={`h-5 w-5 shrink-0 text-brand-ink/60 transition-transform ${expanded ? "rotate-0" : "-rotate-90"}`}
         />
 
-        <span className="flex-1" />
+        <span className="flex-1 text-left font-display text-base leading-tight text-brand-dark">
+          {flavor.name}
+        </span>
 
         {totalQty > 0 && (
           <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-secondary px-1 text-[11px] font-semibold text-white">
@@ -47,9 +49,8 @@ export function FlavorRow({ flavor, cart, onIncrement, onDecrement }: FlavorRowP
       </button>
 
       {expanded && (
-        <div className="px-4 pb-4">
-          <h3 className="font-display text-base leading-tight text-brand-dark">{flavor.name}</h3>
-          <p className="mt-1 text-xs leading-snug text-brand-ink/80">{flavor.description}</p>
+        <div className="px-4 pb-4 pt-1">
+          <p className="text-xs leading-snug text-brand-ink/80">{flavor.description}</p>
 
           <ul className="mt-3 space-y-2">
             {flavor.sizes.map((size) => {
