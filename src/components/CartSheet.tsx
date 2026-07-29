@@ -1,21 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { flavorById, type FlavorId } from "@/lib/data";
+import { flavorById, sizeById, type FlavorId, type SizeId } from "@/lib/data";
+import { cartEntries, type Cart } from "@/lib/cart";
 import { CloseIcon, flavorIcons, MinusIcon, PlusIcon, TrashIcon } from "@/components/icons";
 
 interface CartSheetProps {
-  cart: Partial<Record<FlavorId, number>>;
+  cart: Cart;
   total: number;
-  onIncrement: (id: FlavorId) => void;
-  onDecrement: (id: FlavorId) => void;
+  onIncrement: (flavorId: FlavorId, sizeId: SizeId) => void;
+  onDecrement: (flavorId: FlavorId, sizeId: SizeId) => void;
   onClose: () => void;
   onConfirm: (customer: string) => void;
 }
 
 export function CartSheet({ cart, total, onIncrement, onDecrement, onClose, onConfirm }: CartSheetProps) {
   const [customer, setCustomer] = useState("");
-  const entries = (Object.entries(cart) as [FlavorId, number][]).filter(([, qty]) => qty > 0);
+  const entries = cartEntries(cart);
   const canConfirm = entries.length > 0 && customer.trim() !== "";
 
   return (
@@ -39,11 +40,12 @@ export function CartSheet({ cart, total, onIncrement, onDecrement, onClose, onCo
           <p className="mt-6 text-sm text-brand-ink/70">Sua sacola está vazia.</p>
         ) : (
           <ul className="mt-4 space-y-3">
-            {entries.map(([id, qty]) => {
-              const flavor = flavorById[id];
-              const Icon = flavorIcons[id];
+            {entries.map(({ flavorId, sizeId, qty }) => {
+              const flavor = flavorById[flavorId];
+              const size = sizeById(flavorId, sizeId);
+              const Icon = flavorIcons[flavorId];
               return (
-                <li key={id} className="flex items-center gap-3">
+                <li key={`${flavorId}__${sizeId}`} className="flex items-center gap-3">
                   <span
                     className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
                     style={{ backgroundColor: flavor.color }}
@@ -51,14 +53,16 @@ export function CartSheet({ cart, total, onIncrement, onDecrement, onClose, onCo
                     <Icon className="h-5 w-5" />
                   </span>
                   <div className="flex-1">
-                    <p className="text-sm font-semibold text-brand-dark">{flavor.name}</p>
-                    <p className="text-xs text-brand-ink/70">R$ {flavor.price.toFixed(2).replace(".", ",")}</p>
+                    <p className="text-sm font-semibold text-brand-dark">
+                      {flavor.name} · {size.label}
+                    </p>
+                    <p className="text-xs text-brand-ink/70">R$ {size.price.toFixed(2).replace(".", ",")}</p>
                   </div>
                   <div className="flex items-center gap-2 rounded-full bg-brand-cream px-1 py-1 ring-1 ring-brand-dark/10">
                     <button
                       type="button"
-                      onClick={() => onDecrement(id)}
-                      aria-label={`Remover ${flavor.name}`}
+                      onClick={() => onDecrement(flavorId, sizeId)}
+                      aria-label={`Remover ${flavor.name} ${size.label}`}
                       className="flex h-6 w-6 items-center justify-center rounded-full text-brand-dark active:scale-90"
                     >
                       {qty === 1 ? <TrashIcon className="h-3.5 w-3.5" /> : <MinusIcon className="h-3.5 w-3.5" />}
@@ -66,8 +70,8 @@ export function CartSheet({ cart, total, onIncrement, onDecrement, onClose, onCo
                     <span className="w-4 text-center text-sm font-semibold text-brand-dark">{qty}</span>
                     <button
                       type="button"
-                      onClick={() => onIncrement(id)}
-                      aria-label={`Adicionar ${flavor.name}`}
+                      onClick={() => onIncrement(flavorId, sizeId)}
+                      aria-label={`Adicionar ${flavor.name} ${size.label}`}
                       className="flex h-6 w-6 items-center justify-center rounded-full text-brand-dark active:scale-90"
                     >
                       <PlusIcon className="h-3.5 w-3.5" />
