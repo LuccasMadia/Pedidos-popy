@@ -1,4 +1,4 @@
-import { flavorById, statusFlow, statusMeta, type Order } from "@/lib/data";
+import { flavorById, sizeById, statusFlow, statusMeta, type Order } from "@/lib/data";
 import { CheckIcon, ClockIcon, flavorIcons } from "@/components/icons";
 
 interface OrderCardProps {
@@ -35,16 +35,19 @@ export function OrderCard({ order, onAdvance }: OrderCardProps) {
       <ul className="mt-3 space-y-1.5">
         {order.items.map((item) => {
           const flavor = flavorById[item.flavorId];
+          const size = sizeById(item.flavorId, item.sizeId);
           const Icon = flavorIcons[item.flavorId];
           return (
-            <li key={item.flavorId} className="flex items-center gap-2 text-sm text-brand-ink">
+            <li key={`${item.flavorId}-${item.sizeId}`} className="flex items-center gap-2 text-sm text-brand-ink">
               <span
                 className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white"
                 style={{ backgroundColor: flavor.color }}
               >
                 <Icon className="h-3.5 w-3.5" />
               </span>
-              <span className="flex-1">{flavor.name}</span>
+              <span className="flex-1">
+                {flavor.name} · {size.label}
+              </span>
               <span className="font-semibold text-brand-dark">x{item.qty}</span>
             </li>
           );
