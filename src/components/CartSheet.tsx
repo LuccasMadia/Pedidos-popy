@@ -10,11 +10,12 @@ interface CartSheetProps {
   total: number;
   onIncrement: (flavorId: FlavorId, sizeId: SizeId) => void;
   onDecrement: (flavorId: FlavorId, sizeId: SizeId) => void;
+  onRemove: (flavorId: FlavorId, sizeId: SizeId) => void;
   onClose: () => void;
   onConfirm: (customer: string) => void;
 }
 
-export function CartSheet({ cart, total, onIncrement, onDecrement, onClose, onConfirm }: CartSheetProps) {
+export function CartSheet({ cart, total, onIncrement, onDecrement, onRemove, onClose, onConfirm }: CartSheetProps) {
   const [customer, setCustomer] = useState("");
   const entries = cartEntries(cart);
   const canConfirm = entries.length > 0 && customer.trim() !== "";
@@ -62,10 +63,10 @@ export function CartSheet({ cart, total, onIncrement, onDecrement, onClose, onCo
                     <button
                       type="button"
                       onClick={() => onDecrement(flavorId, sizeId)}
-                      aria-label={`Remover ${flavor.name} ${size.label}`}
+                      aria-label={`Diminuir ${flavor.name} ${size.label}`}
                       className="flex h-6 w-6 items-center justify-center rounded-full text-brand-dark active:scale-90"
                     >
-                      {qty === 1 ? <TrashIcon className="h-3.5 w-3.5" /> : <MinusIcon className="h-3.5 w-3.5" />}
+                      <MinusIcon className="h-3.5 w-3.5" />
                     </button>
                     <span className="w-4 text-center text-sm font-semibold text-brand-dark">{qty}</span>
                     <button
@@ -77,6 +78,14 @@ export function CartSheet({ cart, total, onIncrement, onDecrement, onClose, onCo
                       <PlusIcon className="h-3.5 w-3.5" />
                     </button>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => onRemove(flavorId, sizeId)}
+                    aria-label={`Excluir ${flavor.name} ${size.label} da sacola`}
+                    className="flex h-6 w-6 shrink-0 items-center justify-center text-brand-ink/50 active:scale-90"
+                  >
+                    <TrashIcon className="h-4 w-4" />
+                  </button>
                 </li>
               );
             })}

@@ -44,6 +44,15 @@ export default function Home() {
     });
   };
 
+  const remove = (flavorId: FlavorId, sizeId: SizeId) => {
+    const key = cartKey(flavorId, sizeId);
+    setCart((current) => {
+      const next = { ...current };
+      delete next[key];
+      return next;
+    });
+  };
+
   const entries = useMemo(() => cartEntries(cart), [cart]);
   const cartCount = useMemo(() => entries.reduce((sum, entry) => sum + entry.qty, 0), [entries]);
   const cartTotal = useMemo(
@@ -104,6 +113,7 @@ export default function Home() {
           total={cartTotal}
           onIncrement={increment}
           onDecrement={decrement}
+          onRemove={remove}
           onClose={() => setCartOpen(false)}
           onConfirm={handleConfirm}
         />
