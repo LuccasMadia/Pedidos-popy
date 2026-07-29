@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/*
+ * Same brand tokens as the landing page (ladingpage/src/app/globals.css),
+ * plus status tones used only by the orders panel.
+ */
+:root {
+  --background: #fffaf3;
+  --foreground: #241534;
+
+  --brand-primary: #ff3d7f;
+  --brand-secondary: #ff9f1c;
+  --brand-accent: #7ed957;
+  --brand-dark: #241534;
+  --brand-cream: #fffaf3;
+  --brand-ink: #4a3b5c;
+
+  --status-novo: #3b82f6;
+  --status-preparo: #ff9f1c;
+  --status-pronto: #7ed957;
+  --status-entregue: #8c8296;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-accent: var(--brand-accent);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-cream: var(--brand-cream);
+  --color-brand-ink: var(--brand-ink);
+
+  --color-status-novo: var(--status-novo);
+  --color-status-preparo: var(--status-preparo);
+  --color-status-pronto: var(--status-pronto);
+  --color-status-entregue: var(--status-entregue);
+
+  --font-display: var(--font-baloo);
+  --font-sans: var(--font-inter);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}

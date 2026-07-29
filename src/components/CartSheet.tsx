@@ -1,0 +1,111 @@
+"use client";
+
+import { useState } from "react";
+import { flavorById, type FlavorId } from "@/lib/data";
+import { CloseIcon, flavorIcons, MinusIcon, PlusIcon, TrashIcon } from "@/components/icons";
+
+interface CartSheetProps {
+  cart: Partial<Record<FlavorId, number>>;
+  total: number;
+  onIncrement: (id: FlavorId) => void;
+  onDecrement: (id: FlavorId) => void;
+  onClose: () => void;
+  onConfirm: (customer: string) => void;
+}
+
+export function CartSheet({ cart, total, onIncrement, onDecrement, onClose, onConfirm }: CartSheetProps) {
+  const [customer, setCustomer] = useState("");
+  const entries = (Object.entries(cart) as [FlavorId, number][]).filter(([, qty]) => qty > 0);
+  const canConfirm = entries.length > 0 && customer.trim() !== "";
+
+  return (
+    <div className="fixed inset-0 z-40 flex items-end justify-center">
+      <button
+        type="button"
+        aria-label="Fechar sacola"
+        onClick={onClose}
+        className="absolute inset-0 bg-brand-dark/40"
+      />
+
+      <div className="relative z-10 max-h-[85vh] w-full max-w-md overflow-y-auto rounded-t-3xl bg-white p-5">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg text-brand-dark">Sua sacola</h2>
+          <button type="button" onClick={onClose} aria-label="Fechar sacola">
+            <CloseIcon className="h-5 w-5 text-brand-ink" />
+          </button>
+        </div>
+
+        {entries.length === 0 ? (
+          <p className="mt-6 text-sm text-brand-ink/70">Sua sacola está vazia.</p>
+        ) : (
+          <ul className="mt-4 space-y-3">
+            {entries.map(([id, qty]) => {
+              const flavor = flavorById[id];
+              const Icon = flavorIcons[id];
+              return (
+                <li key={id} className="flex items-center gap-3">
+                  <span
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white"
+                    style={{ backgroundColor: flavor.color }}
+                  >
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div className="flex-1">
+                    <p className="text-sm font-semibold text-brand-dark">{flavor.name}</p>
+                    <p className="text-xs text-brand-ink/70">R$ {flavor.price.toFixed(2).replace(".", ",")}</p>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-full bg-brand-cream px-1 py-1 ring-1 ring-brand-dark/10">
+                    <button
+                      type="button"
+                      onClick={() => onDecrement(id)}
+                      aria-label={`Remover ${flavor.name}`}
+                      className="flex h-6 w-6 items-center justify-center rounded-full text-brand-dark active:scale-90"
+                    >
+                      {qty === 1 ? <TrashIcon className="h-3.5 w-3.5" /> : <MinusIcon className="h-3.5 w-3.5" />}
+                    </button>
+                    <span className="w-4 text-center text-sm font-semibold text-brand-dark">{qty}</span>
+                    <button
+                      type="button"
+                      onClick={() => onIncrement(id)}
+                      aria-label={`Adicionar ${flavor.name}`}
+                      className="flex h-6 w-6 items-center justify-center rounded-full text-brand-dark active:scale-90"
+                    >
+                      <PlusIcon className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <div className="mt-5 border-t border-brand-dark/10 pt-4">
+          <label className="text-xs font-semibold text-brand-ink" htmlFor="customer-name">
+            Nome do cliente
+          </label>
+          <input
+            id="customer-name"
+            value={customer}
+            onChange={(event) => setCustomer(event.target.value)}
+            placeholder="Quem está pedindo?"
+            className="mt-1.5 w-full rounded-xl border border-brand-dark/10 bg-brand-cream px-3.5 py-2.5 text-sm text-brand-dark outline-none focus:border-brand-primary"
+          />
+        </div>
+
+        <div className="mt-4 flex items-center justify-between">
+          <span className="text-sm text-brand-ink">Total</span>
+          <span className="font-display text-lg text-brand-dark">R$ {total.toFixed(2).replace(".", ",")}</span>
+        </div>
+
+        <button
+          type="button"
+          disabled={!canConfirm}
+          onClick={() => onConfirm(customer.trim())}
+          className="mt-4 w-full rounded-full bg-brand-primary py-3 text-sm font-semibold text-white transition-transform active:scale-[0.98] disabled:opacity-40"
+        >
+          Finalizar pedido
+        </button>
+      </div>
+    </div>
+  );
+}
