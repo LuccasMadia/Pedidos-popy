@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import type { Flavor, SizeId } from "@/lib/data";
 import { cartKey, flavorQtyInCart, type Cart } from "@/lib/cart";
 import { ChevronDownIcon, flavorIcons, MinusIcon, PlusIcon } from "@/components/icons";
@@ -8,12 +7,13 @@ import { ChevronDownIcon, flavorIcons, MinusIcon, PlusIcon } from "@/components/
 interface FlavorRowProps {
   flavor: Flavor;
   cart: Cart;
+  expanded: boolean;
+  onToggle: () => void;
   onIncrement: (sizeId: SizeId) => void;
   onDecrement: (sizeId: SizeId) => void;
 }
 
-export function FlavorRow({ flavor, cart, onIncrement, onDecrement }: FlavorRowProps) {
-  const [expanded, setExpanded] = useState(false);
+export function FlavorRow({ flavor, cart, expanded, onToggle, onIncrement, onDecrement }: FlavorRowProps) {
   const Icon = flavorIcons[flavor.id];
   const totalQty = flavorQtyInCart(cart, flavor.id);
 
@@ -21,7 +21,7 @@ export function FlavorRow({ flavor, cart, onIncrement, onDecrement }: FlavorRowP
     <div className="overflow-hidden rounded-3xl bg-white shadow-sm ring-1 ring-brand-dark/5">
       <button
         type="button"
-        onClick={() => setExpanded((current) => !current)}
+        onClick={onToggle}
         aria-expanded={expanded}
         aria-label={`${expanded ? "Recolher" : "Expandir"} ${flavor.name}`}
         className="flex w-full items-center gap-3 p-3"
@@ -34,7 +34,7 @@ export function FlavorRow({ flavor, cart, onIncrement, onDecrement }: FlavorRowP
         </span>
 
         <ChevronDownIcon
-          className={`h-5 w-5 shrink-0 text-brand-ink/60 transition-transform ${expanded ? "rotate-0" : "-rotate-90"}`}
+          className={`h-5 w-5 shrink-0 text-brand-ink/60 transition-transform ${expanded ? "rotate-180" : ""}`}
         />
 
         <span className="flex-1 text-left font-display text-base leading-tight text-brand-dark">
