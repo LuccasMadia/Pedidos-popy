@@ -1,7 +1,17 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { flavorById, initialOrders, orderTotal, statusFlow, type FlavorId, type Order, type OrderStatus } from "@/lib/data";
+import {
+  initialOrders,
+  orderTotal,
+  sizeById,
+  statusFlow,
+  type FlavorId,
+  type Order,
+  type OrderStatus,
+  type SizeId,
+} from "@/lib/data";
+import { cartEntries, cartKey, type Cart } from "@/lib/cart";
 import { NewOrderView } from "@/components/NewOrderView";
 import { OrdersPanel } from "@/components/OrdersPanel";
 import { CartBar } from "@/components/CartBar";
@@ -10,34 +20,35 @@ import { TabBar, type Tab } from "@/components/TabBar";
 
 export default function Home() {
   const [tab, setTab] = useState<Tab>("novo");
-  const [cart, setCart] = useState<Partial<Record<FlavorId, number>>>({});
+  const [cart, setCart] = useState<Cart>({});
   const [cartOpen, setCartOpen] = useState(false);
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [nextOrderNumber, setNextOrderNumber] = useState(104);
 
-  const increment = (id: FlavorId) =>
-    setCart((current) => ({ ...current, [id]: (current[id] ?? 0) + 1 }));
+  const increment = (flavorId: FlavorId, sizeId: SizeId) => {
+    const key = cartKey(flavorId, sizeId);
+    setCart((current) => ({ ...current, [key]: (current[key] ?? 0) + 1 }));
+  };
 
-  const decrement = (id: FlavorId) =>
+  const decrement = (flavorId: FlavorId, sizeId: SizeId) => {
+    const key = cartKey(flavorId, sizeId);
     setCart((current) => {
-      const qty = (current[id] ?? 0) - 1;
+      const qty = (current[key] ?? 0) - 1;
       const next = { ...current };
       if (qty <= 0) {
-        delete next[id];
+        delete next[key];
       } else {
-        next[id] = qty;
+        next[key] = qty;
       }
       return next;
     });
+  };
 
-  const cartEntries = useMemo(
-    () => (Object.entries(cart) as [FlavorId, number][]).filter(([, qty]) => qty > 0),
-    [cart],
-  );
-  const cartCount = useMemo(() => cartEntries.reduce((sum, [, qty]) => sum + qty, 0), [cartEntries]);
+  const entries = useMemo(() => cartEntries(cart), [cart]);
+  const cartCount = useMemo(() => entries.reduce((sum, entry) => sum + entry.qty, 0), [entries]);
   const cartTotal = useMemo(
-    () => cartEntries.reduce((sum, [id, qty]) => sum + flavorById[id].price * qty, 0),
-    [cartEntries],
+    () => entries.reduce((sum, entry) => sum + sizeById(entry.flavorId, entry.sizeId).price * entry.qty, 0),
+    [entries],
   );
   const pendingCount = useMemo(
     () => orders.filter((order) => order.status !== "entregue").length,
@@ -45,7 +56,7 @@ export default function Home() {
   );
 
   const handleConfirm = (customer: string) => {
-    const items = cartEntries.map(([flavorId, qty]) => ({ flavorId, qty }));
+    const items = entries.map(({ flavorId, sizeId, qty }) => ({ flavorId, sizeId, qty }));
     const newOrder: Order = {
       id: `P-${nextOrderNumber}`,
       customer,
