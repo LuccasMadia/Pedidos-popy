@@ -17,8 +17,12 @@ import { OrdersPanel } from "@/components/OrdersPanel";
 import { CartBar } from "@/components/CartBar";
 import { CartSheet } from "@/components/CartSheet";
 import { TabBar, type Tab } from "@/components/TabBar";
+import { AuthScreen } from "@/components/AuthScreen";
+import { LogoutIcon } from "@/components/icons";
+import { authClient } from "@/lib/auth-client";
 
 export default function Home() {
+  const { data: session, isPending } = authClient.useSession();
   const [tab, setTab] = useState<Tab>("novo");
   const [cart, setCart] = useState<Cart>({});
   const [cartOpen, setCartOpen] = useState(false);
@@ -92,11 +96,33 @@ export default function Home() {
       }),
     );
 
+  if (isPending) {
+    return (
+      <div className="flex min-h-screen items-center justify-center">
+        <p className="text-sm text-brand-ink/70">Carregando...</p>
+      </div>
+    );
+  }
+
+  if (!session) {
+    return <AuthScreen />;
+  }
+
   return (
     <div className="mx-auto min-h-screen w-full max-w-md pb-28">
-      <header className="px-4 pb-2 pt-6">
-        <p className="font-display text-2xl text-brand-dark">Popy</p>
-        <p className="text-sm text-brand-ink/70">Painel de Pedidos</p>
+      <header className="flex items-center justify-between px-4 pb-2 pt-6">
+        <div>
+          <p className="font-display text-2xl text-brand-dark">Popy</p>
+          <p className="text-sm text-brand-ink/70">Painel de Pedidos</p>
+        </div>
+        <button
+          type="button"
+          onClick={() => authClient.signOut()}
+          aria-label="Sair"
+          className="flex h-9 w-9 items-center justify-center rounded-full text-brand-ink/70 active:scale-90"
+        >
+          <LogoutIcon className="h-5 w-5" />
+        </button>
       </header>
 
       {tab === "novo" ? (
