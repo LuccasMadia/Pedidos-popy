@@ -108,6 +108,40 @@ export default function Home() {
     return <AuthScreen />;
   }
 
+  if (session.user.role !== "admin" && session.user.approvalStatus === "pending") {
+    return (
+      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center px-6 text-center">
+        <p className="font-display text-2xl text-brand-dark">Popy</p>
+        <p className="mt-3 text-sm text-brand-ink/70">
+          Seu cadastro está em análise. Assim que for aprovado, você poderá fazer pedidos.
+        </p>
+        <button
+          type="button"
+          onClick={() => authClient.signOut()}
+          className="mt-6 rounded-full bg-brand-cream px-5 py-2 text-sm font-semibold text-brand-ink ring-1 ring-brand-dark/10 active:scale-95"
+        >
+          Sair
+        </button>
+      </div>
+    );
+  }
+
+  if (session.user.role !== "admin" && session.user.approvalStatus === "rejected") {
+    return (
+      <div className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center px-6 text-center">
+        <p className="font-display text-2xl text-brand-dark">Popy</p>
+        <p className="mt-3 text-sm text-brand-ink/70">Seu cadastro não foi aprovado.</p>
+        <button
+          type="button"
+          onClick={() => authClient.signOut()}
+          className="mt-6 rounded-full bg-brand-cream px-5 py-2 text-sm font-semibold text-brand-ink ring-1 ring-brand-dark/10 active:scale-95"
+        >
+          Sair
+        </button>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto min-h-screen w-full max-w-md pb-28">
       <header className="flex items-center justify-between px-4 pb-2 pt-6">
