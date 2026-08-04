@@ -1,16 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  initialOrders,
-  orderTotal,
-  sizeById,
-  statusFlow,
-  type FlavorId,
-  type Order,
-  type OrderStatus,
-  type SizeId,
-} from "@/lib/data";
+import { useEffect, useMemo, useState } from "react";
+import { sizeById, type FlavorId, type Order, type SizeId } from "@/lib/data";
 import { cartEntries, cartKey, type Cart } from "@/lib/cart";
 import { NewOrderView } from "@/components/NewOrderView";
 import { OrdersPanel } from "@/components/OrdersPanel";
@@ -26,8 +17,17 @@ export default function Home() {
   const [tab, setTab] = useState<Tab>("novo");
   const [cart, setCart] = useState<Cart>({});
   const [cartOpen, setCartOpen] = useState(false);
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
-  const [nextOrderNumber, setNextOrderNumber] = useState(104);
+  const [orders, setOrders] = useState<Order[] | null>(null);
+  const [ordersError, setOrdersError] = useState<string | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!session) return;
+    fetch("/api/orders")
+      .then((response) => response.json())
+      .then((data) => setOrders(data.orders))
+      .catch(() => setOrdersError("Não foi possível carregar os pedidos."));
+  }, [session]);
 
   const increment = (flavorId: FlavorId, sizeId: SizeId) => {
     const key = cartKey(flavorId, sizeId);
@@ -64,37 +64,40 @@ export default function Home() {
     [entries],
   );
   const pendingCount = useMemo(
-    () => orders.filter((order) => order.status !== "entregue").length,
+    () => (orders ?? []).filter((order) => order.status !== "entregue").length,
     [orders],
   );
 
-  const handleConfirm = (customer: string) => {
+  const handleConfirm = async (customer: string) => {
+    setConfirmError(null);
     const items = entries.map(({ flavorId, sizeId, qty }) => ({ flavorId, sizeId, qty }));
-    const newOrder: Order = {
-      id: `P-${nextOrderNumber}`,
-      customer,
-      items,
-      total: orderTotal(items),
-      status: "novo",
-      createdAt: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    };
-
-    setOrders((current) => [newOrder, ...current]);
-    setNextOrderNumber((current) => current + 1);
-    setCart({});
-    setCartOpen(false);
-    setTab("pedidos");
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endCustomerName: customer, items }),
+      });
+      if (!response.ok) {
+        const body = await response.json();
+        setConfirmError(body.message ?? "Não foi possível criar o pedido.");
+        return;
+      }
+      const { order } = await response.json();
+      setOrders((current) => [order, ...(current ?? [])]);
+      setCart({});
+      setCartOpen(false);
+      setTab("pedidos");
+    } catch {
+      setConfirmError("Não foi possível criar o pedido. Verifique sua conexão.");
+    }
   };
 
-  const advanceStatus = (id: string) =>
-    setOrders((current) =>
-      current.map((order) => {
-        if (order.id !== id) return order;
-        const idx = statusFlow.indexOf(order.status);
-        const nextStatus: OrderStatus = statusFlow[Math.min(idx + 1, statusFlow.length - 1)];
-        return { ...order, status: nextStatus };
-      }),
-    );
+  const advanceStatus = async (id: string) => {
+    const response = await fetch(`/api/orders/${id}/advance`, { method: "PATCH" });
+    if (!response.ok) return;
+    const { order } = await response.json();
+    setOrders((current) => (current ?? []).map((existing) => (existing.id === id ? order : existing)));
+  };
 
   if (isPending) {
     return (
@@ -161,6 +164,8 @@ export default function Home() {
 
       {tab === "novo" ? (
         <NewOrderView cart={cart} onIncrement={increment} onDecrement={decrement} />
+      ) : orders === null ? (
+        <p className="px-4 pt-6 text-sm text-brand-ink/70">{ordersError ?? "Carregando pedidos..."}</p>
       ) : (
         <OrdersPanel orders={orders} onAdvance={advanceStatus} />
       )}
@@ -171,6 +176,7 @@ export default function Home() {
         <CartSheet
           cart={cart}
           total={cartTotal}
+          error={confirmError}
           onIncrement={increment}
           onDecrement={decrement}
           onRemove={remove}

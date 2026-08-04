@@ -104,36 +104,3 @@ export const statusMeta: Record<OrderStatus, { label: string; color: string }> =
 export function orderTotal(items: OrderItem[]): number {
   return items.reduce((sum, item) => sum + sizeById(item.flavorId, item.sizeId).price * item.qty, 0);
 }
-
-export const initialOrders: Order[] = [
-  {
-    id: "P-101",
-    customer: "Marina Alves",
-    items: [{ flavorId: "laranja", sizeId: "500", qty: 2 }],
-    total: orderTotal([{ flavorId: "laranja", sizeId: "500", qty: 2 }]),
-    status: "preparo",
-    createdAt: "09:12",
-  },
-  {
-    id: "P-102",
-    customer: "Diego Ferreira",
-    items: [
-      { flavorId: "acerola", sizeId: "300", qty: 1 },
-      { flavorId: "abacaxi-hortela", sizeId: "1000", qty: 1 },
-    ],
-    total: orderTotal([
-      { flavorId: "acerola", sizeId: "300", qty: 1 },
-      { flavorId: "abacaxi-hortela", sizeId: "1000", qty: 1 },
-    ]),
-    status: "novo",
-    createdAt: "09:24",
-  },
-  {
-    id: "P-103",
-    customer: "Bia Nogueira",
-    items: [{ flavorId: "laranja-acerola", sizeId: "300", qty: 3 }],
-    total: orderTotal([{ flavorId: "laranja-acerola", sizeId: "300", qty: 3 }]),
-    status: "pronto",
-    createdAt: "08:55",
-  },
-];

@@ -8,6 +8,7 @@ import { CloseIcon, flavorIcons, MinusIcon, PlusIcon, TrashIcon } from "@/compon
 interface CartSheetProps {
   cart: Cart;
   total: number;
+  error: string | null;
   onIncrement: (flavorId: FlavorId, sizeId: SizeId) => void;
   onDecrement: (flavorId: FlavorId, sizeId: SizeId) => void;
   onRemove: (flavorId: FlavorId, sizeId: SizeId) => void;
@@ -15,7 +16,7 @@ interface CartSheetProps {
   onConfirm: (customer: string) => void;
 }
 
-export function CartSheet({ cart, total, onIncrement, onDecrement, onRemove, onClose, onConfirm }: CartSheetProps) {
+export function CartSheet({ cart, total, error, onIncrement, onDecrement, onRemove, onClose, onConfirm }: CartSheetProps) {
   const [customer, setCustomer] = useState("");
   const entries = cartEntries(cart);
   const canConfirm = entries.length > 0 && customer.trim() !== "";
@@ -109,6 +110,8 @@ export function CartSheet({ cart, total, onIncrement, onDecrement, onRemove, onC
           <span className="text-sm text-brand-ink">Total</span>
           <span className="font-display text-lg text-brand-dark">R$ {total.toFixed(2).replace(".", ",")}</span>
         </div>
+
+        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
 
         <button
           type="button"
