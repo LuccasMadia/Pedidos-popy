@@ -1,23 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
-
-interface PendingUser {
-  id: string;
-  name: string;
-  email: string;
-  companyName: string;
-  documentType: "cpf" | "cnpj";
-  documentNumber: string;
-  phone: string;
-  zipCode: string;
-  street: string;
-  number: string;
-  neighborhood: string;
-  city: string;
-  state: string;
-}
+import { AdminTabBar, type AdminTab } from "@/components/admin/AdminTabBar";
+import { SalesDashboard } from "@/components/admin/SalesDashboard";
+import { AdminOrdersPanel } from "@/components/admin/AdminOrdersPanel";
+import { ApprovalsPanel } from "@/components/admin/ApprovalsPanel";
 
 function AdminLogin() {
   const [email, setEmail] = useState("");
@@ -97,70 +85,13 @@ function AccessDenied() {
   );
 }
 
-function PendingUserCard({
-  user,
-  onApprove,
-  onReject,
-}: {
-  user: PendingUser;
-  onApprove: (id: string) => void;
-  onReject: (id: string) => void;
-}) {
-  return (
-    <li className="rounded-2xl bg-white p-4 ring-1 ring-brand-dark/10">
-      <p className="font-display text-base text-brand-dark">{user.companyName}</p>
-      <p className="text-xs text-brand-ink/70">
-        {user.name} · {user.email}
-      </p>
-      <p className="mt-2 text-xs text-brand-ink/70">
-        {user.documentType.toUpperCase()}: {user.documentNumber} · Tel: {user.phone}
-      </p>
-      <p className="text-xs text-brand-ink/70">
-        {user.street}, {user.number} · {user.neighborhood} · {user.city}/{user.state} · CEP {user.zipCode}
-      </p>
-      <div className="mt-3 flex gap-2">
-        <button
-          type="button"
-          onClick={() => onApprove(user.id)}
-          className="flex-1 rounded-full bg-brand-primary py-2 text-sm font-semibold text-white active:scale-95"
-        >
-          Aprovar
-        </button>
-        <button
-          type="button"
-          onClick={() => onReject(user.id)}
-          className="flex-1 rounded-full bg-brand-cream py-2 text-sm font-semibold text-brand-ink ring-1 ring-brand-dark/10 active:scale-95"
-        >
-          Rejeitar
-        </button>
-      </div>
-    </li>
-  );
-}
-
 function AdminDashboard() {
-  const [users, setUsers] = useState<PendingUser[] | null>(null);
-
-  useEffect(() => {
-    fetch("/api/admin/pending-users")
-      .then((response) => response.json())
-      .then((data) => setUsers(data.users));
-  }, []);
-
-  const handleApprove = async (id: string) => {
-    await fetch(`/api/admin/users/${id}/approve`, { method: "POST" });
-    setUsers((current) => (current ? current.filter((user) => user.id !== id) : current));
-  };
-
-  const handleReject = async (id: string) => {
-    await fetch(`/api/admin/users/${id}/reject`, { method: "POST" });
-    setUsers((current) => (current ? current.filter((user) => user.id !== id) : current));
-  };
+  const [tab, setTab] = useState<AdminTab>("vendas");
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-md px-4 pb-10 pt-6">
+    <div className="mx-auto min-h-screen w-full max-w-5xl px-4 pb-10 pt-6">
       <div className="flex items-center justify-between">
-        <p className="font-display text-2xl text-brand-dark">Cadastros pendentes</p>
+        <p className="font-display text-2xl text-brand-dark">Popy Admin</p>
         <button
           type="button"
           onClick={() => authClient.signOut()}
@@ -170,16 +101,15 @@ function AdminDashboard() {
         </button>
       </div>
 
-      {users === null && <p className="mt-6 text-sm text-brand-ink/70">Carregando...</p>}
-      {users !== null && users.length === 0 && (
-        <p className="mt-6 text-sm text-brand-ink/70">Nenhum cadastro pendente.</p>
-      )}
+      <div className="mt-4">
+        <AdminTabBar active={tab} onChange={setTab} />
+      </div>
 
-      <ul className="mt-4 space-y-3">
-        {users?.map((user) => (
-          <PendingUserCard key={user.id} user={user} onApprove={handleApprove} onReject={handleReject} />
-        ))}
-      </ul>
+      <div className="mt-6">
+        {tab === "vendas" && <SalesDashboard />}
+        {tab === "pedidos" && <AdminOrdersPanel />}
+        {tab === "cadastros" && <ApprovalsPanel />}
+      </div>
     </div>
   );
 }
