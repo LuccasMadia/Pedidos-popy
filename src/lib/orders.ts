@@ -1,0 +1,208 @@
+import { pool } from "@/lib/db";
+import {
+  orderTotal,
+  sizeById,
+  statusFlow,
+  type FlavorId,
+  type Order,
+  type OrderItem,
+  type OrderStatus,
+  type SizeId,
+} from "@/lib/data";
+
+export class OrderNotFoundError extends Error {}
+export class OrderForbiddenError extends Error {}
+export class OrderTerminalStatusError extends Error {}
+
+interface OrderRow {
+  id: string;
+  end_customer_name: string;
+  status: OrderStatus;
+  total: string;
+  created_at: Date;
+}
+
+export interface AdminOrder extends Order {
+  companyName: string;
+}
+
+export interface SalesSummary {
+  totalRevenue: number;
+  orderCount: number;
+  avgTicket: number;
+  revenueByDay: { date: string; revenue: number }[];
+  topFlavors: { flavorId: FlavorId; qty: number }[];
+  statusBreakdown: { status: OrderStatus; count: number }[];
+}
+
+function formatOrderTimestamp(date: Date): string {
+  return date.toLocaleString("pt-BR", {
+    day: "2-digit",
+    month: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+async function fetchItemsByOrderId(orderIds: string[]): Promise<Map<string, OrderItem[]>> {
+  const map = new Map<string, OrderItem[]>();
+  if (orderIds.length === 0) return map;
+  const { rows } = await pool.query<{ order_id: string; flavor_id: FlavorId; size_id: SizeId; qty: number }>(
+    `select order_id, flavor_id, size_id, qty from order_item where order_id = any($1::text[])`,
+    [orderIds],
+  );
+  for (const row of rows) {
+    const list = map.get(row.order_id) ?? [];
+    list.push({ flavorId: row.flavor_id, sizeId: row.size_id, qty: row.qty });
+    map.set(row.order_id, list);
+  }
+  return map;
+}
+
+function toOrder(row: OrderRow, items: OrderItem[]): Order {
+  return {
+    id: row.id,
+    customer: row.end_customer_name,
+    items,
+    total: Number(row.total),
+    status: row.status,
+    createdAt: formatOrderTimestamp(row.created_at),
+  };
+}
+
+export async function createOrder(input: {
+  customerId: string;
+  endCustomerName: string;
+  items: { flavorId: FlavorId; sizeId: SizeId; qty: number }[];
+}): Promise<Order> {
+  const total = orderTotal(input.items);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query<OrderRow>(
+      `insert into "order" (id, customer_id, end_customer_name, status, total)
+       values ('P-' || nextval('order_number_seq')::text, $1, $2, 'novo', $3)
+       returning id, end_customer_name, status, total, created_at`,
+      [input.customerId, input.endCustomerName, total],
+    );
+    const order = rows[0];
+    for (const item of input.items) {
+      const price = sizeById(item.flavorId, item.sizeId).price;
+      await client.query(
+        `insert into order_item (order_id, flavor_id, size_id, qty, unit_price) values ($1, $2, $3, $4, $5)`,
+        [order.id, item.flavorId, item.sizeId, item.qty, price],
+      );
+    }
+    await client.query("COMMIT");
+    return toOrder(order, input.items.map((item) => ({ flavorId: item.flavorId, sizeId: item.sizeId, qty: item.qty })));
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function listOrdersForCustomer(customerId: string): Promise<Order[]> {
+  const { rows } = await pool.query<OrderRow>(
+    `select id, end_customer_name, status, total, created_at from "order" where customer_id = $1 order by created_at desc`,
+    [customerId],
+  );
+  const itemsByOrder = await fetchItemsByOrderId(rows.map((row) => row.id));
+  return rows.map((row) => toOrder(row, itemsByOrder.get(row.id) ?? []));
+}
+
+export async function listAllOrders(status?: OrderStatus): Promise<AdminOrder[]> {
+  const params: unknown[] = [];
+  let whereClause = "";
+  if (status) {
+    params.push(status);
+    whereClause = "where o.status = $1";
+  }
+  const { rows } = await pool.query<OrderRow & { companyName: string }>(
+    `select o.id, o.end_customer_name, o.status, o.total, o.created_at, u."companyName"
+     from "order" o
+     join "user" u on u.id = o.customer_id
+     ${whereClause}
+     order by o.created_at desc`,
+    params,
+  );
+  const itemsByOrder = await fetchItemsByOrderId(rows.map((row) => row.id));
+  return rows.map((row) => ({ ...toOrder(row, itemsByOrder.get(row.id) ?? []), companyName: row.companyName }));
+}
+
+export async function setOrderStatus(orderId: string, status: OrderStatus): Promise<Order> {
+  const { rows } = await pool.query<OrderRow>(
+    `update "order" set status = $2, updated_at = now() where id = $1
+     returning id, end_customer_name, status, total, created_at`,
+    [orderId, status],
+  );
+  const row = rows[0];
+  if (!row) throw new OrderNotFoundError();
+  const itemsByOrder = await fetchItemsByOrderId([row.id]);
+  return toOrder(row, itemsByOrder.get(row.id) ?? []);
+}
+
+export async function advanceOrderStatus(orderId: string, requesterId: string, isAdmin: boolean): Promise<Order> {
+  const { rows } = await pool.query<{ status: OrderStatus; customer_id: string }>(
+    `select status, customer_id from "order" where id = $1`,
+    [orderId],
+  );
+  const current = rows[0];
+  if (!current) throw new OrderNotFoundError();
+  if (!isAdmin && current.customer_id !== requesterId) throw new OrderForbiddenError();
+  const next = statusFlow[statusFlow.indexOf(current.status) + 1];
+  if (!next) throw new OrderTerminalStatusError();
+  return setOrderStatus(orderId, next);
+}
+
+export async function getSalesSummary(days: number): Promise<SalesSummary> {
+  const [totalsResult, revenueByDayResult, topFlavorsResult, statusBreakdownResult] = await Promise.all([
+    pool.query<{ total_revenue: string; order_count: string }>(
+      `select coalesce(sum(total), 0) as total_revenue, count(*) as order_count
+       from "order" where created_at >= now() - ($1::int * interval '1 day')`,
+      [days],
+    ),
+    pool.query<{ date: Date; revenue: string }>(
+      `select gs.day::date as date, coalesce(sum(o.total), 0) as revenue
+       from generate_series(now() - (($1::int - 1) * interval '1 day'), now(), interval '1 day') gs(day)
+       left join "order" o on o.created_at::date = gs.day::date
+       group by gs.day
+       order by gs.day`,
+      [days],
+    ),
+    pool.query<{ flavor_id: FlavorId; qty: string }>(
+      `select oi.flavor_id, sum(oi.qty) as qty
+       from order_item oi
+       join "order" o on o.id = oi.order_id
+       where o.created_at >= now() - ($1::int * interval '1 day')
+       group by oi.flavor_id
+       order by qty desc
+       limit 5`,
+      [days],
+    ),
+    pool.query<{ status: OrderStatus; count: string }>(
+      `select status, count(*) as count
+       from "order"
+       where created_at >= now() - ($1::int * interval '1 day')
+       group by status`,
+      [days],
+    ),
+  ]);
+
+  const totals = totalsResult.rows[0];
+  const totalRevenue = Number(totals.total_revenue);
+  const orderCount = Number(totals.order_count);
+
+  return {
+    totalRevenue,
+    orderCount,
+    avgTicket: orderCount === 0 ? 0 : totalRevenue / orderCount,
+    revenueByDay: revenueByDayResult.rows.map((row) => ({
+      date: row.date.toISOString().slice(0, 10),
+      revenue: Number(row.revenue),
+    })),
+    topFlavors: topFlavorsResult.rows.map((row) => ({ flavorId: row.flavor_id, qty: Number(row.qty) })),
+    statusBreakdown: statusBreakdownResult.rows.map((row) => ({ status: row.status, count: Number(row.count) })),
+  };
+}
