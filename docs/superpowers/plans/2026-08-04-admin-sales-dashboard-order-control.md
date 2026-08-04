@@ -1252,14 +1252,18 @@ export function AdminOrdersPanel() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    setOrders(null);
-    setError(null);
     const query = filter === "todos" ? "" : `?status=${filter}`;
     fetch(`/api/admin/orders${query}`)
       .then((response) => response.json())
       .then((data) => setOrders(data.orders))
       .catch(() => setError("Não foi possível carregar os pedidos."));
   }, [filter]);
+
+  const selectFilter = (next: OrderStatus | "todos") => {
+    setOrders(null);
+    setError(null);
+    setFilter(next);
+  };
 
   const updateStatus = async (id: string, status: OrderStatus) => {
     const response = await fetch(`/api/admin/orders/${id}/status`, {
@@ -1279,7 +1283,7 @@ export function AdminOrdersPanel() {
           <button
             key={option.id}
             type="button"
-            onClick={() => setFilter(option.id)}
+            onClick={() => selectFilter(option.id)}
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-brand-dark/10 ${
               filter === option.id ? "bg-brand-primary text-white" : "bg-white text-brand-ink/70"
             }`}
