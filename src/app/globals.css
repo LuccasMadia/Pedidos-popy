@@ -1,23 +1,24 @@
 @import "tailwindcss";
 
 /*
- * Same brand tokens as the landing page (ladingpage/src/app/globals.css),
- * plus status tones used only by the orders panel.
+ * Brand tokens sourced from the landing page palette
+ * (ladingpage/src/app/globals.css / ladingpage/public/images/popy-logo.png),
+ * plus status tones used only by the orders panel (no landing equivalent).
  */
 :root {
-  --background: #fffaf3;
-  --foreground: #241534;
+  --background: #fff8ea;
+  --foreground: #191507;
 
-  --brand-primary: #ff3d7f;
-  --brand-secondary: #ff9f1c;
-  --brand-accent: #7ed957;
-  --brand-dark: #241534;
-  --brand-cream: #fffaf3;
-  --brand-ink: #4a3b5c;
+  --brand-primary: #f2711c;
+  --brand-secondary: #d81e2c;
+  --brand-accent: #8bc53f;
+  --brand-dark: #191507;
+  --brand-cream: #fff8ea;
+  --brand-ink: #191507;
 
   --status-novo: #3b82f6;
-  --status-preparo: #ff9f1c;
-  --status-pronto: #7ed957;
+  --status-preparo: #f2711c;
+  --status-pronto: #8bc53f;
   --status-entregue: #8c8296;
 }
 
