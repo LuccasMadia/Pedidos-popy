@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { Logo } from "@/components/Logo";
 
 type Mode = "signin" | "signup";
 type DocumentType = "cpf" | "cnpj";
@@ -92,7 +93,7 @@ export function AuthScreen() {
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-6 py-10">
-      <p className="font-display text-2xl text-brand-dark">Popy</p>
+      <Logo className="h-9 w-auto" />
       <p className="mt-1 text-sm text-brand-ink/70">
         {mode === "signin" ? "Entre para fazer seu pedido" : "Crie sua conta para pedir no atacado"}
       </p>

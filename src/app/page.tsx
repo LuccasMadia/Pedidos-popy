@@ -9,6 +9,7 @@ import { CartBar } from "@/components/CartBar";
 import { CartSheet } from "@/components/CartSheet";
 import { TabBar, type Tab } from "@/components/TabBar";
 import { AuthScreen } from "@/components/AuthScreen";
+import { Logo } from "@/components/Logo";
 import { LogoutIcon } from "@/components/icons";
 import { authClient } from "@/lib/auth-client";
 
@@ -114,7 +115,7 @@ export default function Home() {
   if (session.user.role !== "admin" && session.user.approvalStatus === "pending") {
     return (
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center px-6 text-center">
-        <p className="font-display text-2xl text-brand-dark">Popy</p>
+        <Logo className="h-10 w-auto" />
         <p className="mt-3 text-sm text-brand-ink/70">
           Seu cadastro está em análise. Assim que for aprovado, você poderá fazer pedidos.
         </p>
@@ -132,7 +133,7 @@ export default function Home() {
   if (session.user.role !== "admin" && session.user.approvalStatus === "rejected") {
     return (
       <div className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center px-6 text-center">
-        <p className="font-display text-2xl text-brand-dark">Popy</p>
+        <Logo className="h-10 w-auto" />
         <p className="mt-3 text-sm text-brand-ink/70">Seu cadastro não foi aprovado.</p>
         <button
           type="button"
@@ -149,7 +150,7 @@ export default function Home() {
     <div className="mx-auto min-h-screen w-full max-w-md pb-28">
       <header className="flex items-center justify-between px-4 pb-2 pt-6">
         <div>
-          <p className="font-display text-2xl text-brand-dark">Popy</p>
+          <Logo className="h-8 w-auto" />
           <p className="text-sm text-brand-ink/70">Painel de Pedidos</p>
         </div>
         <button

@@ -6,6 +6,7 @@ import { AdminTabBar, type AdminTab } from "@/components/admin/AdminTabBar";
 import { SalesDashboard } from "@/components/admin/SalesDashboard";
 import { AdminOrdersPanel } from "@/components/admin/AdminOrdersPanel";
 import { ApprovalsPanel } from "@/components/admin/ApprovalsPanel";
+import { Logo } from "@/components/Logo";
 
 function AdminLogin() {
   const [email, setEmail] = useState("");
@@ -25,7 +26,10 @@ function AdminLogin() {
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center px-6">
-      <p className="font-display text-2xl text-brand-dark">Popy Admin</p>
+      <div className="flex items-center gap-2">
+        <Logo className="h-8 w-auto" />
+        <span className="font-display text-lg text-brand-dark">Admin</span>
+      </div>
       <p className="mt-1 text-sm text-brand-ink/70">Entre com sua conta de administrador</p>
 
       <div className="mt-6 space-y-3">
@@ -72,7 +76,8 @@ function AdminLogin() {
 function AccessDenied() {
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-md flex-col items-center justify-center px-6 text-center">
-      <p className="font-display text-2xl text-brand-dark">Acesso negado</p>
+      <Logo className="h-10 w-auto" />
+      <p className="mt-4 font-display text-2xl text-brand-dark">Acesso negado</p>
       <p className="mt-2 text-sm text-brand-ink/70">Essa conta não tem permissão de administrador.</p>
       <button
         type="button"
@@ -91,7 +96,10 @@ function AdminDashboard() {
   return (
     <div className="mx-auto min-h-screen w-full max-w-5xl px-4 pb-10 pt-6">
       <div className="flex items-center justify-between">
-        <p className="font-display text-2xl text-brand-dark">Popy Admin</p>
+        <div className="flex items-center gap-2">
+          <Logo className="h-8 w-auto" />
+          <span className="font-display text-lg text-brand-dark">Admin</span>
+        </div>
         <button
           type="button"
           onClick={() => authClient.signOut()}
