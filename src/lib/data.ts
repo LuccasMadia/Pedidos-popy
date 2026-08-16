@@ -1,6 +1,7 @@
 // Single source of truth for flavors and mock order data.
-// Colors here are fictitious placeholders until real product photos exist —
-// swap `color` for a photo-driven token once flavor images are shot.
+// Colors for flavors shared with the landing page (acerola, laranja-acerola,
+// abacaxi-hortela) match ../ladingpage/src/lib/content.ts exactly. "laranja"
+// has no landing equivalent and keeps its own orange-family placeholder.
 
 export type FlavorId = "laranja" | "acerola" | "laranja-acerola" | "abacaxi-hortela";
 
@@ -36,7 +37,7 @@ export const flavors: Flavor[] = [
     id: "acerola",
     name: "Acerola",
     description: "Suco de acerola 100% natural",
-    color: "#C31F27",
+    color: "#D81E2C",
     sizes: [
       { id: "300", label: "300ml", price: 9.9 },
       { id: "500", label: "500ml", price: 13.9 },
@@ -47,7 +48,7 @@ export const flavors: Flavor[] = [
     id: "laranja-acerola",
     name: "Laranja com Acerola",
     description: "Mistura equilibrada de laranja e acerola",
-    color: "#D9662E",
+    color: "#F2711C",
     sizes: [
       { id: "300", label: "300ml", price: 10.9 },
       { id: "500", label: "500ml", price: 14.9 },
@@ -58,7 +59,7 @@ export const flavors: Flavor[] = [
     id: "abacaxi-hortela",
     name: "Abacaxi com Hortelã",
     description: "Abacaxi refrescante com toque de hortelã",
-    color: "#6FA33D",
+    color: "#8BC53F",
     sizes: [
       { id: "300", label: "300ml", price: 11.9 },
       { id: "500", label: "500ml", price: 15.9 },
