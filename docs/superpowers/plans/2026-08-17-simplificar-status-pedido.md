@@ -14,7 +14,7 @@
 
 - No ORM — every query goes through `pool.query`/`pool.connect()`.
 - The `"order".status` check constraint is named `order_status_check` (confirmed via `pg_constraint` against the dev DB) — the migration must drop it by that exact name before adding the replacement.
-- The backfill (`update ... set status = ...`) must run **before** the constraint is replaced — the old constraint would reject the new values, and the new constraint would reject the old ones still on existing rows.
+- The old constraint must be dropped **before** the backfill runs (not after) — the old constraint rejects the new `pendente`/`producao` values, so writing them while it's still active fails. The new, tightened constraint is only added back once every row already holds a valid new value.
 - `pendente` reuses `--brand-primary` (orange, `#f2711c`); `producao` reuses `--brand-accent` (green, `#8bc53f`) — no new color values introduced.
 - No delivery-confirmation functionality remains in this app after this plan: `deliverOrder`, `PATCH /api/admin/orders/[id]/deliver`, and `AdminDeliverModal` are deleted, not deprecated or hidden behind a flag.
 
@@ -33,10 +33,11 @@
 `migrations/0003_simplify_order_status.sql`:
 
 ```sql
+alter table "order" drop constraint order_status_check;
+
 update "order" set status = 'pendente' where status = 'novo';
 update "order" set status = 'producao' where status in ('preparo', 'pronto', 'entregue');
 
-alter table "order" drop constraint order_status_check;
 alter table "order" alter column status set default 'pendente';
 alter table "order" add constraint order_status_check check (status in ('pendente', 'producao'));
 ```

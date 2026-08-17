@@ -20,15 +20,16 @@ A operação real vai usar outra aplicação para organizar a entrega por rotas.
 Nova migração `migrations/0003_simplify_order_status.sql`. A constraint atual chama-se `order_status_check` (confirmado via `pg_constraint` no banco de dev).
 
 ```sql
+alter table "order" drop constraint order_status_check;
+
 update "order" set status = 'pendente' where status = 'novo';
 update "order" set status = 'producao' where status in ('preparo', 'pronto', 'entregue');
 
-alter table "order" drop constraint order_status_check;
 alter table "order" alter column status set default 'pendente';
 alter table "order" add constraint order_status_check check (status in ('pendente', 'producao'));
 ```
 
-- Ordem importa: o backfill roda **antes** de trocar a constraint (senão a constraint antiga bloquearia gravar `pendente`/`producao`, e a nova bloquearia os valores antigos que ainda estão nas linhas).
+- Ordem importa: a constraint antiga é derrubada **antes** do backfill (não depois) — ela rejeita os valores novos (`pendente`/`producao`), então gravá-los enquanto ela ainda está ativa falha. A constraint nova e mais restrita só entra depois que toda linha já está com um valor válido.
 - Pedidos que hoje estão em `preparo`, `pronto` ou `entregue` já passaram da etapa "pendente" — viram `producao` porque semanticamente já foram (ou já estão além de) enviados pra produção. Não há mais como diferenciar "pronto"/"entregue" depois dessa migração — é uma perda de granularidade histórica aceita conscientemente (o dado real de entrega vai morar na outra aplicação).
 
 ## 2. Tipos e cores (`src/lib/data.ts`, `src/app/globals.css`)
