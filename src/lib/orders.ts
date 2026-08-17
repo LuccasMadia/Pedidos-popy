@@ -1,4 +1,5 @@
 import { pool } from "@/lib/db";
+import type { Pool, PoolClient } from "pg";
 import {
   orderTotal,
   sizeById,
@@ -247,4 +248,77 @@ export async function getSalesSummary(days: number): Promise<SalesSummary> {
     topFlavors: topFlavorsResult.rows.map((row) => ({ flavorId: row.flavor_id, qty: Number(row.qty) })),
     statusBreakdown: statusBreakdownResult.rows.map((row) => ({ status: row.status, count: Number(row.count) })),
   };
+}
+
+export interface ProductionReport {
+  byFlavorSize: { flavorId: FlavorId; sizeId: SizeId; qty: number }[];
+  totalOrders: number;
+  totalUnits: number;
+  bySource: { source: OrderSource; orders: number }[];
+}
+
+async function aggregatePendingProduction(client: Pool | PoolClient): Promise<{
+  report: ProductionReport;
+  orderIds: string[];
+}> {
+  const { rows: orderRows } = await client.query<{ id: string; source: OrderSource }>(
+    `select id, source from "order" where status = 'novo'`,
+  );
+  const orderIds = orderRows.map((row) => row.id);
+
+  const byFlavorSize: ProductionReport["byFlavorSize"] = [];
+  let totalUnits = 0;
+  if (orderIds.length > 0) {
+    const { rows: itemRows } = await client.query<{ flavor_id: FlavorId; size_id: SizeId; qty: string }>(
+      `select flavor_id, size_id, sum(qty) as qty
+       from order_item
+       where order_id = any($1::text[])
+       group by flavor_id, size_id
+       order by flavor_id, size_id`,
+      [orderIds],
+    );
+    for (const row of itemRows) {
+      const qty = Number(row.qty);
+      byFlavorSize.push({ flavorId: row.flavor_id, sizeId: row.size_id, qty });
+      totalUnits += qty;
+    }
+  }
+
+  const bySourceMap = new Map<OrderSource, number>();
+  for (const row of orderRows) {
+    bySourceMap.set(row.source, (bySourceMap.get(row.source) ?? 0) + 1);
+  }
+
+  return {
+    orderIds,
+    report: {
+      byFlavorSize,
+      totalOrders: orderIds.length,
+      totalUnits,
+      bySource: Array.from(bySourceMap.entries()).map(([source, orders]) => ({ source, orders })),
+    },
+  };
+}
+
+export async function getProductionPreview(): Promise<ProductionReport> {
+  const { report } = await aggregatePendingProduction(pool);
+  return report;
+}
+
+export async function commitProductionBatch(): Promise<ProductionReport> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { report, orderIds } = await aggregatePendingProduction(client);
+    if (orderIds.length > 0) {
+      await client.query(`update "order" set status = 'preparo', updated_at = now() where id = any($1::text[])`, [orderIds]);
+    }
+    await client.query("COMMIT");
+    return report;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 }

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { flavorById, sizeById, statusFlow, statusMeta, type DeliveryAddress, type FlavorId, type OrderSource, type OrderStatus, type SizeId } from "@/lib/data";
 import { AdminNewOrderForm } from "@/components/admin/AdminNewOrderForm";
+import { AdminProductionReport } from "@/components/admin/AdminProductionReport";
 
 interface AdminOrderItem {
   flavorId: FlavorId;
@@ -40,6 +41,7 @@ export function AdminOrdersPanel() {
   const [orders, setOrders] = useState<AdminOrder[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showNewOrder, setShowNewOrder] = useState(false);
+  const [showProduction, setShowProduction] = useState(false);
 
   const load = (status: OrderStatus | "todos") => {
     const query = status === "todos" ? "" : `?status=${status}`;
@@ -87,6 +89,13 @@ export function AdminOrdersPanel() {
             </button>
           ))}
         </div>
+        <button
+          type="button"
+          onClick={() => setShowProduction(true)}
+          className="shrink-0 rounded-full bg-brand-dark px-3 py-1.5 text-xs font-semibold text-white active:scale-95"
+        >
+          Gerar produção do dia
+        </button>
         <button
           type="button"
           onClick={() => setShowNewOrder(true)}
@@ -155,6 +164,16 @@ export function AdminOrdersPanel() {
           onClose={() => setShowNewOrder(false)}
           onCreated={() => {
             setShowNewOrder(false);
+            load(filter);
+          }}
+        />
+      )}
+
+      {showProduction && (
+        <AdminProductionReport
+          onClose={() => setShowProduction(false)}
+          onConfirmed={() => {
+            setShowProduction(false);
             load(filter);
           }}
         />
