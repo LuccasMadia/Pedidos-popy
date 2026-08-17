@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { flavorById, sizeById, statusFlow, statusMeta, type DeliveryAddress, type FlavorId, type OrderSource, type OrderStatus, type SizeId } from "@/lib/data";
 import { AdminNewOrderForm } from "@/components/admin/AdminNewOrderForm";
 import { AdminProductionReport } from "@/components/admin/AdminProductionReport";
+import { AdminDeliverModal } from "@/components/admin/AdminDeliverModal";
 
 interface AdminOrderItem {
   flavorId: FlavorId;
@@ -42,6 +43,7 @@ export function AdminOrdersPanel() {
   const [error, setError] = useState<string | null>(null);
   const [showNewOrder, setShowNewOrder] = useState(false);
   const [showProduction, setShowProduction] = useState(false);
+  const [deliveringOrder, setDeliveringOrder] = useState<AdminOrder | null>(null);
 
   const load = (status: OrderStatus | "todos") => {
     const query = status === "todos" ? "" : `?status=${status}`;
@@ -70,6 +72,14 @@ export function AdminOrdersPanel() {
     if (!response.ok) return;
     const { order } = await response.json();
     setOrders((current) => (current ? current.map((existing) => (existing.id === id ? order : existing)) : current));
+  };
+
+  const handleStatusChange = (order: AdminOrder, next: OrderStatus) => {
+    if (next === "entregue") {
+      setDeliveringOrder(order);
+      return;
+    }
+    updateStatus(order.id, next);
   };
 
   return (
@@ -127,7 +137,7 @@ export function AdminOrdersPanel() {
               </div>
               <select
                 value={order.status}
-                onChange={(event) => updateStatus(order.id, event.target.value as OrderStatus)}
+                onChange={(event) => handleStatusChange(order, event.target.value as OrderStatus)}
                 className="rounded-full px-3 py-1 text-xs font-semibold text-white outline-none"
                 style={{ backgroundColor: statusMeta[order.status].color }}
               >
@@ -174,6 +184,17 @@ export function AdminOrdersPanel() {
           onClose={() => setShowProduction(false)}
           onConfirmed={() => {
             setShowProduction(false);
+            load(filter);
+          }}
+        />
+      )}
+
+      {deliveringOrder && (
+        <AdminDeliverModal
+          order={deliveringOrder}
+          onClose={() => setDeliveringOrder(null)}
+          onDelivered={() => {
+            setDeliveringOrder(null);
             load(filter);
           }}
         />

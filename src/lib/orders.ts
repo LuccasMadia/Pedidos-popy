@@ -322,3 +322,37 @@ export async function commitProductionBatch(): Promise<ProductionReport> {
     client.release();
   }
 }
+
+export async function deliverOrder(
+  orderId: string,
+  items: { flavorId: FlavorId; sizeId: SizeId; qty: number }[],
+): Promise<Order> {
+  const total = orderTotal(items);
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(`delete from order_item where order_id = $1`, [orderId]);
+    const { rows } = await client.query<OrderRow>(
+      `update "order" set status = 'entregue', total = $2, updated_at = now() where id = $1
+       returning id, end_customer_name, status, total, created_at, source,
+                 delivery_zip_code, delivery_street, delivery_number, delivery_neighborhood, delivery_city, delivery_state`,
+      [orderId, total],
+    );
+    const row = rows[0];
+    if (!row) throw new OrderNotFoundError();
+    for (const item of items) {
+      const price = sizeById(item.flavorId, item.sizeId).price;
+      await client.query(
+        `insert into order_item (order_id, flavor_id, size_id, qty, unit_price) values ($1, $2, $3, $4, $5)`,
+        [orderId, item.flavorId, item.sizeId, item.qty, price],
+      );
+    }
+    await client.query("COMMIT");
+    return toOrder(row, items);
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
