@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 type ApprovalStatus = "pending" | "approved" | "rejected";
+type SubTab = "solicitacoes" | "cadastros";
 
 interface AdminUser {
   id: string;
@@ -23,16 +24,23 @@ interface AdminUser {
 
 const statusBadgeMeta: Record<ApprovalStatus, { label: string; className: string }> = {
   pending: { label: "Pendente", className: "bg-amber-100 text-amber-700" },
-  approved: { label: "Aprovado", className: "bg-emerald-100 text-emerald-700" },
+  approved: { label: "Ativo", className: "bg-emerald-100 text-emerald-700" },
   rejected: { label: "Rejeitado", className: "bg-red-100 text-red-700" },
 };
 
+const subTabs: { id: SubTab; label: string }[] = [
+  { id: "solicitacoes", label: "Solicitações" },
+  { id: "cadastros", label: "Cadastros" },
+];
+
 function UserCard({
   user,
+  isActiveTab,
   onApprove,
   onReject,
 }: {
   user: AdminUser;
+  isActiveTab: boolean;
   onApprove: (id: string) => void;
   onReject: (id: string) => void;
 }) {
@@ -58,7 +66,7 @@ function UserCard({
         {user.street}, {user.number} · {user.neighborhood} · {user.city}/{user.state} · CEP {user.zipCode}
       </p>
       <div className="mt-3 flex gap-2">
-        {user.approvalStatus !== "approved" && (
+        {!isActiveTab && user.approvalStatus !== "approved" && (
           <button
             type="button"
             onClick={() => onApprove(user.id)}
@@ -73,7 +81,7 @@ function UserCard({
             onClick={() => onReject(user.id)}
             className="flex-1 rounded-full bg-brand-cream py-2 text-sm font-semibold text-brand-ink ring-1 ring-brand-dark/10 active:scale-95"
           >
-            Rejeitar
+            {isActiveTab ? "Desativar" : "Rejeitar"}
           </button>
         )}
       </div>
@@ -82,6 +90,7 @@ function UserCard({
 }
 
 export function ApprovalsPanel() {
+  const [subTab, setSubTab] = useState<SubTab>("solicitacoes");
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -99,19 +108,47 @@ export function ApprovalsPanel() {
     );
   };
 
-  if (users === null) return <p className="text-sm text-brand-ink/70">{error ?? "Carregando..."}</p>;
-  if (users.length === 0) return <p className="text-sm text-brand-ink/70">Nenhum cadastro ainda.</p>;
+  const visibleUsers = (users ?? []).filter((user) =>
+    subTab === "cadastros" ? user.approvalStatus === "approved" : user.approvalStatus !== "approved",
+  );
 
   return (
-    <ul className="space-y-3">
-      {users.map((user) => (
-        <UserCard
-          key={user.id}
-          user={user}
-          onApprove={(id) => updateStatus(id, "approved")}
-          onReject={(id) => updateStatus(id, "rejected")}
-        />
-      ))}
-    </ul>
+    <div>
+      <div className="flex gap-2">
+        {subTabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setSubTab(tab.id)}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-brand-dark/10 ${
+              subTab === tab.id ? "bg-brand-primary text-white" : "bg-white text-brand-ink/70"
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {users === null && <p className="mt-4 text-sm text-brand-ink/70">{error ?? "Carregando..."}</p>}
+      {users !== null && visibleUsers.length === 0 && (
+        <p className="mt-4 text-sm text-brand-ink/70">
+          {subTab === "cadastros" ? "Nenhum cadastro ativo ainda." : "Nenhuma solicitação por aqui."}
+        </p>
+      )}
+
+      {users !== null && visibleUsers.length > 0 && (
+        <ul className="mt-4 space-y-3">
+          {visibleUsers.map((user) => (
+            <UserCard
+              key={user.id}
+              user={user}
+              isActiveTab={subTab === "cadastros"}
+              onApprove={(id) => updateStatus(id, "approved")}
+              onReject={(id) => updateStatus(id, "rejected")}
+            />
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
