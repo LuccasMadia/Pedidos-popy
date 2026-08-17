@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { flavorById, sizeById, type FlavorId, type SizeId } from "@/lib/data";
+import { flavorById, sizeById, type DeliveryAddress, type FlavorId, type SizeId } from "@/lib/data";
 import { cartEntries, type Cart } from "@/lib/cart";
 import { CloseIcon, flavorIcons, MinusIcon, PlusIcon, TrashIcon } from "@/components/icons";
 
@@ -9,17 +9,32 @@ interface CartSheetProps {
   cart: Cart;
   total: number;
   error: string | null;
+  initialAddress: DeliveryAddress;
   onIncrement: (flavorId: FlavorId, sizeId: SizeId) => void;
   onDecrement: (flavorId: FlavorId, sizeId: SizeId) => void;
   onRemove: (flavorId: FlavorId, sizeId: SizeId) => void;
   onClose: () => void;
-  onConfirm: (customer: string) => void;
+  onConfirm: (customer: string, delivery: DeliveryAddress) => void;
 }
 
-export function CartSheet({ cart, total, error, onIncrement, onDecrement, onRemove, onClose, onConfirm }: CartSheetProps) {
+export function CartSheet({
+  cart,
+  total,
+  error,
+  initialAddress,
+  onIncrement,
+  onDecrement,
+  onRemove,
+  onClose,
+  onConfirm,
+}: CartSheetProps) {
   const [customer, setCustomer] = useState("");
+  const [address, setAddress] = useState<DeliveryAddress>(initialAddress);
   const entries = cartEntries(cart);
-  const canConfirm = entries.length > 0 && customer.trim() !== "";
+  const canConfirm =
+    entries.length > 0 &&
+    customer.trim() !== "" &&
+    Object.values(address).every((value) => value.trim() !== "");
 
   return (
     <div className="fixed inset-0 z-40 flex items-end justify-center">
@@ -106,6 +121,48 @@ export function CartSheet({ cart, total, error, onIncrement, onDecrement, onRemo
           />
         </div>
 
+        <div className="mt-4 border-t border-brand-dark/10 pt-4">
+          <p className="text-xs font-semibold text-brand-ink">Endereço de entrega</p>
+          <div className="mt-1.5 grid grid-cols-2 gap-2">
+            <input
+              value={address.zipCode}
+              onChange={(event) => setAddress((current) => ({ ...current, zipCode: event.target.value }))}
+              placeholder="CEP"
+              className="rounded-xl border border-brand-dark/10 bg-brand-cream px-3.5 py-2.5 text-sm text-brand-dark outline-none focus:border-brand-primary"
+            />
+            <input
+              value={address.number}
+              onChange={(event) => setAddress((current) => ({ ...current, number: event.target.value }))}
+              placeholder="Número"
+              className="rounded-xl border border-brand-dark/10 bg-brand-cream px-3.5 py-2.5 text-sm text-brand-dark outline-none focus:border-brand-primary"
+            />
+            <input
+              value={address.street}
+              onChange={(event) => setAddress((current) => ({ ...current, street: event.target.value }))}
+              placeholder="Rua"
+              className="col-span-2 rounded-xl border border-brand-dark/10 bg-brand-cream px-3.5 py-2.5 text-sm text-brand-dark outline-none focus:border-brand-primary"
+            />
+            <input
+              value={address.neighborhood}
+              onChange={(event) => setAddress((current) => ({ ...current, neighborhood: event.target.value }))}
+              placeholder="Bairro"
+              className="col-span-2 rounded-xl border border-brand-dark/10 bg-brand-cream px-3.5 py-2.5 text-sm text-brand-dark outline-none focus:border-brand-primary"
+            />
+            <input
+              value={address.city}
+              onChange={(event) => setAddress((current) => ({ ...current, city: event.target.value }))}
+              placeholder="Cidade"
+              className="rounded-xl border border-brand-dark/10 bg-brand-cream px-3.5 py-2.5 text-sm text-brand-dark outline-none focus:border-brand-primary"
+            />
+            <input
+              value={address.state}
+              onChange={(event) => setAddress((current) => ({ ...current, state: event.target.value }))}
+              placeholder="UF"
+              className="rounded-xl border border-brand-dark/10 bg-brand-cream px-3.5 py-2.5 text-sm text-brand-dark outline-none focus:border-brand-primary"
+            />
+          </div>
+        </div>
+
         <div className="mt-4 flex items-center justify-between">
           <span className="text-sm text-brand-ink">Total</span>
           <span className="font-display text-lg text-brand-dark">R$ {total.toFixed(2).replace(".", ",")}</span>
@@ -116,7 +173,7 @@ export function CartSheet({ cart, total, error, onIncrement, onDecrement, onRemo
         <button
           type="button"
           disabled={!canConfirm}
-          onClick={() => onConfirm(customer.trim())}
+          onClick={() => onConfirm(customer.trim(), address)}
           className="mt-4 w-full rounded-full bg-brand-primary py-3 text-sm font-semibold text-white transition-transform active:scale-[0.98] disabled:opacity-40"
         >
           Finalizar pedido

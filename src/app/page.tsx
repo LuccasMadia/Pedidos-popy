@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { sizeById, type FlavorId, type Order, type SizeId } from "@/lib/data";
+import { sizeById, type DeliveryAddress, type FlavorId, type Order, type SizeId } from "@/lib/data";
 import { cartEntries, cartKey, type Cart } from "@/lib/cart";
 import { NewOrderView } from "@/components/NewOrderView";
 import { OrdersPanel } from "@/components/OrdersPanel";
@@ -69,14 +69,14 @@ export default function Home() {
     [orders],
   );
 
-  const handleConfirm = async (customer: string) => {
+  const handleConfirm = async (customer: string, delivery: DeliveryAddress) => {
     setConfirmError(null);
     const items = entries.map(({ flavorId, sizeId, qty }) => ({ flavorId, sizeId, qty }));
     try {
       const response = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ endCustomerName: customer, items }),
+        body: JSON.stringify({ endCustomerName: customer, items, delivery }),
       });
       if (!response.ok) {
         const body = await response.json();
@@ -146,6 +146,15 @@ export default function Home() {
     );
   }
 
+  const initialAddress: DeliveryAddress = {
+    zipCode: session.user.zipCode,
+    street: session.user.street,
+    number: session.user.number,
+    neighborhood: session.user.neighborhood,
+    city: session.user.city,
+    state: session.user.state,
+  };
+
   return (
     <div className="mx-auto min-h-screen w-full max-w-md pb-28">
       <header className="flex items-center justify-between px-4 pb-2 pt-6">
@@ -178,6 +187,7 @@ export default function Home() {
           cart={cart}
           total={cartTotal}
           error={confirmError}
+          initialAddress={initialAddress}
           onIncrement={increment}
           onDecrement={decrement}
           onRemove={remove}
