@@ -3,9 +3,11 @@ import {
   orderTotal,
   sizeById,
   statusFlow,
+  type DeliveryAddress,
   type FlavorId,
   type Order,
   type OrderItem,
+  type OrderSource,
   type OrderStatus,
   type SizeId,
 } from "@/lib/data";
@@ -20,6 +22,13 @@ interface OrderRow {
   status: OrderStatus;
   total: string;
   created_at: Date;
+  source: OrderSource;
+  delivery_zip_code: string;
+  delivery_street: string;
+  delivery_number: string;
+  delivery_neighborhood: string;
+  delivery_city: string;
+  delivery_state: string;
 }
 
 export interface AdminOrder extends Order {
@@ -67,6 +76,15 @@ function toOrder(row: OrderRow, items: OrderItem[]): Order {
     total: Number(row.total),
     status: row.status,
     createdAt: formatOrderTimestamp(row.created_at),
+    source: row.source,
+    deliveryAddress: {
+      zipCode: row.delivery_zip_code,
+      street: row.delivery_street,
+      number: row.delivery_number,
+      neighborhood: row.delivery_neighborhood,
+      city: row.delivery_city,
+      state: row.delivery_state,
+    },
   };
 }
 
@@ -74,16 +92,35 @@ export async function createOrder(input: {
   customerId: string;
   endCustomerName: string;
   items: { flavorId: FlavorId; sizeId: SizeId; qty: number }[];
+  source: OrderSource;
+  delivery: DeliveryAddress;
 }): Promise<Order> {
   const total = orderTotal(input.items);
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     const { rows } = await client.query<OrderRow>(
-      `insert into "order" (id, customer_id, end_customer_name, status, total)
-       values ('P-' || nextval('order_number_seq')::text, $1, $2, 'novo', $3)
-       returning id, end_customer_name, status, total, created_at`,
-      [input.customerId, input.endCustomerName, total],
+      `insert into "order" (
+         id, customer_id, end_customer_name, status, total, source,
+         delivery_zip_code, delivery_street, delivery_number, delivery_neighborhood, delivery_city, delivery_state
+       )
+       values (
+         'P-' || nextval('order_number_seq')::text, $1, $2, 'novo', $3, $4, $5, $6, $7, $8, $9, $10
+       )
+       returning id, end_customer_name, status, total, created_at, source,
+                 delivery_zip_code, delivery_street, delivery_number, delivery_neighborhood, delivery_city, delivery_state`,
+      [
+        input.customerId,
+        input.endCustomerName,
+        total,
+        input.source,
+        input.delivery.zipCode,
+        input.delivery.street,
+        input.delivery.number,
+        input.delivery.neighborhood,
+        input.delivery.city,
+        input.delivery.state,
+      ],
     );
     const order = rows[0];
     for (const item of input.items) {
@@ -105,7 +142,9 @@ export async function createOrder(input: {
 
 export async function listOrdersForCustomer(customerId: string): Promise<Order[]> {
   const { rows } = await pool.query<OrderRow>(
-    `select id, end_customer_name, status, total, created_at from "order" where customer_id = $1 order by created_at desc`,
+    `select id, end_customer_name, status, total, created_at, source,
+            delivery_zip_code, delivery_street, delivery_number, delivery_neighborhood, delivery_city, delivery_state
+     from "order" where customer_id = $1 order by created_at desc`,
     [customerId],
   );
   const itemsByOrder = await fetchItemsByOrderId(rows.map((row) => row.id));
@@ -120,7 +159,9 @@ export async function listAllOrders(status?: OrderStatus): Promise<AdminOrder[]>
     whereClause = "where o.status = $1";
   }
   const { rows } = await pool.query<OrderRow & { companyName: string }>(
-    `select o.id, o.end_customer_name, o.status, o.total, o.created_at, u."companyName"
+    `select o.id, o.end_customer_name, o.status, o.total, o.created_at, o.source,
+            o.delivery_zip_code, o.delivery_street, o.delivery_number, o.delivery_neighborhood, o.delivery_city, o.delivery_state,
+            u."companyName"
      from "order" o
      join "user" u on u.id = o.customer_id
      ${whereClause}
@@ -134,7 +175,8 @@ export async function listAllOrders(status?: OrderStatus): Promise<AdminOrder[]>
 export async function setOrderStatus(orderId: string, status: OrderStatus): Promise<Order> {
   const { rows } = await pool.query<OrderRow>(
     `update "order" set status = $2, updated_at = now() where id = $1
-     returning id, end_customer_name, status, total, created_at`,
+     returning id, end_customer_name, status, total, created_at, source,
+               delivery_zip_code, delivery_street, delivery_number, delivery_neighborhood, delivery_city, delivery_state`,
     [orderId, status],
   );
   const row = rows[0];
