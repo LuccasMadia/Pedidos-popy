@@ -16,10 +16,8 @@
   --brand-cream: #fff8ea;
   --brand-ink: #191507;
 
-  --status-novo: #3b82f6;
-  --status-preparo: #f2711c;
-  --status-pronto: #8bc53f;
-  --status-entregue: #8c8296;
+  --status-pendente: var(--brand-primary);
+  --status-producao: var(--brand-accent);
 }
 
 @theme inline {
@@ -33,10 +31,8 @@
   --color-brand-cream: var(--brand-cream);
   --color-brand-ink: var(--brand-ink);
 
-  --color-status-novo: var(--status-novo);
-  --color-status-preparo: var(--status-preparo);
-  --color-status-pronto: var(--status-pronto);
-  --color-status-entregue: var(--status-entregue);
+  --color-status-pendente: var(--status-pendente);
+  --color-status-producao: var(--status-producao);
 
   --font-display: var(--font-baloo);
   --font-sans: var(--font-inter);

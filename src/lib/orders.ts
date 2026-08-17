@@ -103,7 +103,7 @@ export async function createOrder(input: {
          delivery_zip_code, delivery_street, delivery_number, delivery_neighborhood, delivery_city, delivery_state
        )
        values (
-         'P-' || nextval('order_number_seq')::text, $1, $2, 'novo', $3, $4, $5, $6, $7, $8, $9, $10
+         'P-' || nextval('order_number_seq')::text, $1, $2, 'pendente', $3, $4, $5, $6, $7, $8, $9, $10
        )
        returning id, end_customer_name, status, total, created_at, source,
                  delivery_zip_code, delivery_street, delivery_number, delivery_neighborhood, delivery_city, delivery_state`,
@@ -246,7 +246,7 @@ async function aggregatePendingProduction(client: Pool | PoolClient): Promise<{
   orderIds: string[];
 }> {
   const { rows: orderRows } = await client.query<{ id: string; source: OrderSource }>(
-    `select id, source from "order" where status = 'novo'`,
+    `select id, source from "order" where status = 'pendente'`,
   );
   const orderIds = orderRows.map((row) => row.id);
 
@@ -295,44 +295,10 @@ export async function commitProductionBatch(): Promise<ProductionReport> {
     await client.query("BEGIN");
     const { report, orderIds } = await aggregatePendingProduction(client);
     if (orderIds.length > 0) {
-      await client.query(`update "order" set status = 'preparo', updated_at = now() where id = any($1::text[])`, [orderIds]);
+      await client.query(`update "order" set status = 'producao', updated_at = now() where id = any($1::text[])`, [orderIds]);
     }
     await client.query("COMMIT");
     return report;
-  } catch (error) {
-    await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-
-export async function deliverOrder(
-  orderId: string,
-  items: { flavorId: FlavorId; sizeId: SizeId; qty: number }[],
-): Promise<Order> {
-  const total = orderTotal(items);
-  const client = await pool.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query(`delete from order_item where order_id = $1`, [orderId]);
-    const { rows } = await client.query<OrderRow>(
-      `update "order" set status = 'entregue', total = $2, updated_at = now() where id = $1
-       returning id, end_customer_name, status, total, created_at, source,
-                 delivery_zip_code, delivery_street, delivery_number, delivery_neighborhood, delivery_city, delivery_state`,
-      [orderId, total],
-    );
-    const row = rows[0];
-    if (!row) throw new OrderNotFoundError();
-    for (const item of items) {
-      const price = sizeById(item.flavorId, item.sizeId).price;
-      await client.query(
-        `insert into order_item (order_id, flavor_id, size_id, qty, unit_price) values ($1, $2, $3, $4, $5)`,
-        [orderId, item.flavorId, item.sizeId, item.qty, price],
-      );
-    }
-    await client.query("COMMIT");
-    return toOrder(row, items);
   } catch (error) {
     await client.query("ROLLBACK");
     throw error;

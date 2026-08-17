@@ -76,7 +76,7 @@ export function sizeById(flavorId: FlavorId, sizeId: SizeId): FlavorSize {
   return size;
 }
 
-export type OrderStatus = "novo" | "preparo" | "pronto" | "entregue";
+export type OrderStatus = "pendente" | "producao";
 
 export type OrderSource = "site" | "manual";
 
@@ -106,13 +106,11 @@ export interface Order {
   deliveryAddress: DeliveryAddress;
 }
 
-export const statusFlow: OrderStatus[] = ["novo", "preparo", "pronto", "entregue"];
+export const statusFlow: OrderStatus[] = ["pendente", "producao"];
 
 export const statusMeta: Record<OrderStatus, { label: string; color: string }> = {
-  novo: { label: "Novo", color: "var(--status-novo)" },
-  preparo: { label: "Em preparo", color: "var(--status-preparo)" },
-  pronto: { label: "Pronto", color: "var(--status-pronto)" },
-  entregue: { label: "Entregue", color: "var(--status-entregue)" },
+  pendente: { label: "Pendente", color: "var(--status-pendente)" },
+  producao: { label: "Enviado para produção", color: "var(--status-producao)" },
 };
 
 export function orderTotal(items: OrderItem[]): number {
