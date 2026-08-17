@@ -78,6 +78,17 @@ export function sizeById(flavorId: FlavorId, sizeId: SizeId): FlavorSize {
 
 export type OrderStatus = "novo" | "preparo" | "pronto" | "entregue";
 
+export type OrderSource = "site" | "manual";
+
+export interface DeliveryAddress {
+  zipCode: string;
+  street: string;
+  number: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+}
+
 export interface OrderItem {
   flavorId: FlavorId;
   sizeId: SizeId;
@@ -91,6 +102,8 @@ export interface Order {
   total: number;
   status: OrderStatus;
   createdAt: string;
+  source: OrderSource;
+  deliveryAddress: DeliveryAddress;
 }
 
 export const statusFlow: OrderStatus[] = ["novo", "preparo", "pronto", "entregue"];
