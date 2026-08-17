@@ -1,15 +1,12 @@
-import { flavorById, sizeById, statusFlow, statusMeta, type Order } from "@/lib/data";
+import { flavorById, sizeById, statusMeta, type Order } from "@/lib/data";
 import { CheckIcon, ClockIcon, flavorIcons } from "@/components/icons";
 
 interface OrderCardProps {
   order: Order;
-  onAdvance: () => void;
 }
 
-export function OrderCard({ order, onAdvance }: OrderCardProps) {
+export function OrderCard({ order }: OrderCardProps) {
   const meta = statusMeta[order.status];
-  const isLast = order.status === "entregue";
-  const nextStatus = statusFlow[statusFlow.indexOf(order.status) + 1];
 
   return (
     <div className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-brand-dark/5">
@@ -58,15 +55,6 @@ export function OrderCard({ order, onAdvance }: OrderCardProps) {
         <span className="font-display text-sm text-brand-dark">
           R$ {order.total.toFixed(2).replace(".", ",")}
         </span>
-        {!isLast && (
-          <button
-            type="button"
-            onClick={onAdvance}
-            className="rounded-full bg-brand-dark px-4 py-2 text-xs font-semibold text-white transition-transform active:scale-95"
-          >
-            Marcar como {statusMeta[nextStatus].label}
-          </button>
-        )}
       </div>
     </div>
   );

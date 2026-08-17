@@ -3,7 +3,6 @@ import type { Pool, PoolClient } from "pg";
 import {
   orderTotal,
   sizeById,
-  statusFlow,
   type DeliveryAddress,
   type FlavorId,
   type Order,
@@ -14,8 +13,6 @@ import {
 } from "@/lib/data";
 
 export class OrderNotFoundError extends Error {}
-export class OrderForbiddenError extends Error {}
-export class OrderTerminalStatusError extends Error {}
 
 interface OrderRow {
   id: string;
@@ -184,19 +181,6 @@ export async function setOrderStatus(orderId: string, status: OrderStatus): Prom
   if (!row) throw new OrderNotFoundError();
   const itemsByOrder = await fetchItemsByOrderId([row.id]);
   return toOrder(row, itemsByOrder.get(row.id) ?? []);
-}
-
-export async function advanceOrderStatus(orderId: string, requesterId: string, isAdmin: boolean): Promise<Order> {
-  const { rows } = await pool.query<{ status: OrderStatus; customer_id: string }>(
-    `select status, customer_id from "order" where id = $1`,
-    [orderId],
-  );
-  const current = rows[0];
-  if (!current) throw new OrderNotFoundError();
-  if (!isAdmin && current.customer_id !== requesterId) throw new OrderForbiddenError();
-  const next = statusFlow[statusFlow.indexOf(current.status) + 1];
-  if (!next) throw new OrderTerminalStatusError();
-  return setOrderStatus(orderId, next);
 }
 
 export async function getSalesSummary(days: number): Promise<SalesSummary> {

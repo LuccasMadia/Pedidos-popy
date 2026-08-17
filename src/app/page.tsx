@@ -93,13 +93,6 @@ export default function Home() {
     }
   };
 
-  const advanceStatus = async (id: string) => {
-    const response = await fetch(`/api/orders/${id}/advance`, { method: "PATCH" });
-    if (!response.ok) return;
-    const { order } = await response.json();
-    setOrders((current) => (current ?? []).map((existing) => (existing.id === id ? order : existing)));
-  };
-
   if (isPending) {
     return (
       <div className="flex min-h-screen items-center justify-center">
@@ -177,7 +170,7 @@ export default function Home() {
       ) : orders === null ? (
         <p className="px-4 pt-6 text-sm text-brand-ink/70">{ordersError ?? "Carregando pedidos..."}</p>
       ) : (
-        <OrdersPanel orders={orders} onAdvance={advanceStatus} />
+        <OrdersPanel orders={orders} />
       )}
 
       {tab === "novo" && !cartOpen && <CartBar count={cartCount} total={cartTotal} onOpen={() => setCartOpen(true)} />}
