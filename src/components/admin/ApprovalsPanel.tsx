@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AdminEditUserForm } from "@/components/admin/AdminEditUserForm";
 
 type ApprovalStatus = "pending" | "approved" | "rejected";
 type SubTab = "solicitacoes" | "cadastros";
@@ -38,11 +39,13 @@ function UserCard({
   isActiveTab,
   onApprove,
   onReject,
+  onEdit,
 }: {
   user: AdminUser;
   isActiveTab: boolean;
   onApprove: (id: string) => void;
   onReject: (id: string) => void;
+  onEdit: (user: AdminUser) => void;
 }) {
   const badge = statusBadgeMeta[user.approvalStatus];
 
@@ -66,6 +69,15 @@ function UserCard({
         {user.street}, {user.number} · {user.neighborhood} · {user.city}/{user.state} · CEP {user.zipCode}
       </p>
       <div className="mt-3 flex gap-2">
+        {isActiveTab && (
+          <button
+            type="button"
+            onClick={() => onEdit(user)}
+            className="flex-1 rounded-full bg-brand-dark py-2 text-sm font-semibold text-white active:scale-95"
+          >
+            Editar
+          </button>
+        )}
         {!isActiveTab && user.approvalStatus !== "approved" && (
           <button
             type="button"
@@ -93,6 +105,7 @@ export function ApprovalsPanel() {
   const [subTab, setSubTab] = useState<SubTab>("solicitacoes");
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
 
   useEffect(() => {
     fetch("/api/admin/users")
@@ -145,9 +158,25 @@ export function ApprovalsPanel() {
               isActiveTab={subTab === "cadastros"}
               onApprove={(id) => updateStatus(id, "approved")}
               onReject={(id) => updateStatus(id, "rejected")}
+              onEdit={setEditingUser}
             />
           ))}
         </ul>
+      )}
+
+      {editingUser && (
+        <AdminEditUserForm
+          user={editingUser}
+          onClose={() => setEditingUser(null)}
+          onSaved={(updated) => {
+            setUsers((current) =>
+              current
+                ? current.map((existing) => (existing.id === updated.id ? { ...existing, ...updated } : existing))
+                : current,
+            );
+            setEditingUser(null);
+          }}
+        />
       )}
     </div>
   );
