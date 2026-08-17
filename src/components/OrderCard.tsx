@@ -21,10 +21,8 @@ export function OrderCard({ order }: OrderCardProps) {
           className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold text-white"
           style={{ backgroundColor: meta.color }}
         >
-          {order.status === "preparo" && <ClockIcon className="h-3.5 w-3.5" />}
-          {(order.status === "pronto" || order.status === "entregue") && (
-            <CheckIcon className="h-3.5 w-3.5" />
-          )}
+          {order.status === "pendente" && <ClockIcon className="h-3.5 w-3.5" />}
+          {order.status === "producao" && <CheckIcon className="h-3.5 w-3.5" />}
           {meta.label}
         </span>
       </div>

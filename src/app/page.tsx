@@ -65,7 +65,7 @@ export default function Home() {
     [entries],
   );
   const pendingCount = useMemo(
-    () => (orders ?? []).filter((order) => order.status !== "entregue").length,
+    () => (orders ?? []).filter((order) => order.status === "pendente").length,
     [orders],
   );
 
