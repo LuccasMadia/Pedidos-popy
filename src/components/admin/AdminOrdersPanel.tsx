@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { flavorById, sizeById, statusFlow, statusMeta, type FlavorId, type OrderStatus, type SizeId } from "@/lib/data";
+import { flavorById, sizeById, statusFlow, statusMeta, type DeliveryAddress, type FlavorId, type OrderSource, type OrderStatus, type SizeId } from "@/lib/data";
+import { AdminNewOrderForm } from "@/components/admin/AdminNewOrderForm";
 
 interface AdminOrderItem {
   flavorId: FlavorId;
@@ -17,6 +18,8 @@ interface AdminOrder {
   total: number;
   status: OrderStatus;
   createdAt: string;
+  source: OrderSource;
+  deliveryAddress: DeliveryAddress;
 }
 
 const filters: { id: OrderStatus | "todos"; label: string }[] = [
@@ -27,17 +30,27 @@ const filters: { id: OrderStatus | "todos"; label: string }[] = [
   { id: "entregue", label: "Entregue" },
 ];
 
+const sourceBadgeMeta: Record<OrderSource, { label: string; className: string }> = {
+  site: { label: "Site", className: "bg-sky-100 text-sky-700" },
+  manual: { label: "Manual", className: "bg-violet-100 text-violet-700" },
+};
+
 export function AdminOrdersPanel() {
   const [filter, setFilter] = useState<OrderStatus | "todos">("todos");
   const [orders, setOrders] = useState<AdminOrder[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showNewOrder, setShowNewOrder] = useState(false);
 
-  useEffect(() => {
-    const query = filter === "todos" ? "" : `?status=${filter}`;
+  const load = (status: OrderStatus | "todos") => {
+    const query = status === "todos" ? "" : `?status=${status}`;
     fetch(`/api/admin/orders${query}`)
       .then((response) => response.json())
       .then((data) => setOrders(data.orders))
       .catch(() => setError("Não foi possível carregar os pedidos."));
+  };
+
+  useEffect(() => {
+    load(filter);
   }, [filter]);
 
   const selectFilter = (next: OrderStatus | "todos") => {
@@ -59,19 +72,28 @@ export function AdminOrdersPanel() {
 
   return (
     <div>
-      <div className="flex gap-2 overflow-x-auto pb-2">
-        {filters.map((option) => (
-          <button
-            key={option.id}
-            type="button"
-            onClick={() => selectFilter(option.id)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-brand-dark/10 ${
-              filter === option.id ? "bg-brand-primary text-white" : "bg-white text-brand-ink/70"
-            }`}
-          >
-            {option.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex gap-2 overflow-x-auto pb-2">
+          {filters.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              onClick={() => selectFilter(option.id)}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 ring-brand-dark/10 ${
+                filter === option.id ? "bg-brand-primary text-white" : "bg-white text-brand-ink/70"
+              }`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setShowNewOrder(true)}
+          className="shrink-0 rounded-full bg-brand-primary px-3 py-1.5 text-xs font-semibold text-white active:scale-95"
+        >
+          Novo pedido
+        </button>
       </div>
 
       {orders === null && <p className="mt-4 text-sm text-brand-ink/70">{error ?? "Carregando..."}</p>}
@@ -88,6 +110,11 @@ export function AdminOrdersPanel() {
                 <p className="text-xs text-brand-ink/60">
                   {order.id} · Cliente final: {order.customer} · {order.createdAt}
                 </p>
+                <span
+                  className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-semibold ${sourceBadgeMeta[order.source].className}`}
+                >
+                  {sourceBadgeMeta[order.source].label}
+                </span>
               </div>
               <select
                 value={order.status}
@@ -111,12 +138,27 @@ export function AdminOrdersPanel() {
               ))}
             </ul>
 
+            <p className="mt-2 text-xs text-brand-ink/60">
+              Entregar em: {order.deliveryAddress.street}, {order.deliveryAddress.number} · {order.deliveryAddress.neighborhood} ·{" "}
+              {order.deliveryAddress.city}/{order.deliveryAddress.state} · CEP {order.deliveryAddress.zipCode}
+            </p>
+
             <p className="mt-3 border-t border-brand-dark/5 pt-3 font-display text-sm text-brand-dark">
               R$ {order.total.toFixed(2).replace(".", ",")}
             </p>
           </div>
         ))}
       </div>
+
+      {showNewOrder && (
+        <AdminNewOrderForm
+          onClose={() => setShowNewOrder(false)}
+          onCreated={() => {
+            setShowNewOrder(false);
+            load(filter);
+          }}
+        />
+      )}
     </div>
   );
 }
